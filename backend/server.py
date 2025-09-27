@@ -291,7 +291,7 @@ async def stripe_webhook(request: Request):
         
         # Mock webhook processing - just return success for now
         # Real implementation would parse the webhook payload and update transactions accordingly
-        logging.info(f"Received webhook with signature: {stripe_signature}")
+        logging.info(f"Received webhook with signature: {stripe_signature}, body length: {len(body)}")
         
         # For demo, we'll just acknowledge the webhook
         # Real webhook processing would happen here
