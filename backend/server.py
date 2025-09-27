@@ -221,46 +221,28 @@ async def create_checkout_session(request: Request, package_id: str):
     
     # Get package details
     package = SUBSCRIPTION_PACKAGES[package_id]
-    amount = package["price"]
     
-    # Get host URL from request
-    host_url = str(request.url_for('create_checkout_session')).replace('/api/subscriptions/checkout', '')
+    # For now, simulate checkout process - will integrate Stripe later
+    session_id = str(uuid.uuid4())
     
-    # Create URLs
-    success_url = f"{host_url}/success?session_id={{CHECKOUT_SESSION_ID}}"
-    cancel_url = f"{host_url}/pricing"
-    
-    # Initialize Stripe
-    webhook_url = f"{host_url}/api/webhook/stripe"
-    stripe_checkout = StripeCheckout(api_key=stripe_api_key, webhook_url=webhook_url)
-    
-    # Create checkout session
-    checkout_request = CheckoutSessionRequest(
-        amount=amount,
+    # Store transaction
+    transaction = PaymentTransaction(
+        session_id=session_id,
+        amount=package["price"],
         currency="usd",
-        success_url=success_url,
-        cancel_url=cancel_url,
+        package_type=package_id,
+        payment_status="pending",
         metadata={
             "package_type": package_id,
             "package_name": package["name"]
         }
     )
     
-    session = await stripe_checkout.create_checkout_session(checkout_request)
-    
-    # Store transaction
-    transaction = PaymentTransaction(
-        session_id=session.session_id,
-        amount=amount,
-        currency="usd",
-        package_type=package_id,
-        payment_status="pending",
-        metadata=checkout_request.metadata
-    )
-    
     await db.payment_transactions.insert_one(transaction.dict())
     
-    return {"url": session.url, "session_id": session.session_id}
+    # Return mock Stripe URL for now
+    mock_stripe_url = f"https://checkout.stripe.com/pay/{session_id}"
+    return {"url": mock_stripe_url, "session_id": session_id}
 
 @api_router.get("/subscriptions/status/{session_id}")
 async def get_checkout_status(session_id: str):
